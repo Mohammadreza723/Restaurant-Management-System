@@ -156,6 +156,7 @@ def show_menu(connection, cursor):
 
 # tables
 
+
 @connection_decorator
 def show_tables_status(connection, cursor):
     page = 1
@@ -169,7 +170,7 @@ def show_tables_status(connection, cursor):
             cursor.execute(query, ((page-1)*5,))
             all_tables = cursor.fetchall()
             all_tables_table = Table(
-                    box=box.ROUNDED, border_style="yellow", expand=True, title=f"Page {page}")
+                box=box.ROUNDED, border_style="yellow", expand=True, title=f"Page {page}")
             all_tables_table.add_column("[red]ID[/red]")
             all_tables_table.add_column("[red]Table Number[/red]")
             all_tables_table.add_column("[red]status[/red]")
@@ -189,13 +190,14 @@ def show_tables_status(connection, cursor):
             os.system("cls")
     except:
         message = Panel("Fetch Tables Failed",
-                border_style="red", title="Error")
+                        border_style="red", title="Error")
         console.print(message)
 
 
 @connection_decorator
 def update_table_status():
     pass
+
 
 @connection_decorator
 def add_table(connection, cursor):
@@ -232,8 +234,54 @@ def add_table(connection, cursor):
         console.print(message)
 
 
-def remove_table():
-    pass
+@connection_decorator
+def remove_table(connection, cursor):
+    tbl_id = IntPrompt.ask(
+        "Please enter the ID of table", default="1", show_default=True)
+    try:
+        query = """
+            SELECT * FROM "tables"
+            WHERE id = %s;
+        """
+        cursor.execute(query, (tbl_id,))
+        fetched_table = cursor.fetchall()[0]
+
+        selected_table = Table(
+            box=box.ROUNDED, border_style="yellow", expand=True)
+        selected_table.add_column("[red]ID[/red]")
+        selected_table.add_column("[red]Table Number[/red]")
+        selected_table.add_column("[red]status[/red]")
+
+        if fetched_table[2] == "available":
+            status = Emoji("white_check_mark")
+        else:
+            status = Emoji("cross_mark")
+        selected_table.add_row(
+            str(fetched_table[0]), str(fetched_table[1]), status)
+        console.print(selected_table)
+        ans = Prompt.ask("Do you want to delete this Table?", choices=[
+            "yes", "no"], default="no", show_choices=True, show_default=True)
+        if ans == "yes":
+            try:
+                query = """
+                    DELETE FROM "tables"
+                    WHERE id = %s;
+                """
+                cursor.execute(query, (tbl_id,))
+                connection.commit()
+                message = Panel("The Table Deleted Successfully",
+                                border_style="green", title="Success")
+                console.print(message)
+            except:
+                message = Panel("Delete Table Failed",
+                                border_style="red", title="Error")
+                console.print(message)
+        else:
+            pass
+    except:
+        message = Panel("Fetch Table Failed",
+                        border_style="red", title="Error")
+        console.print(message)
 
 # orders
 
