@@ -5,6 +5,7 @@ from rich.console import Console
 from rich import box
 from rich.panel import Panel
 from rich.prompt import Prompt, IntPrompt
+from rich.emoji import Emoji
 import os
 
 
@@ -152,19 +153,47 @@ def show_menu(connection, cursor):
         message = Panel("Fetch Items Failed",
                         border_style="red", title="Error")
         console.print(message)
-        pass
 
 # tables
 
-
-def show_tables_status():
-    os.system("cls")
+@connection_decorator
+def show_tables_status(connection, cursor):
+    page = 1
     try:
-        pass
+        while True:
+            query = """
+            SELECT * FROM "tables"
+            ORDER BY id
+            LIMIT 5 OFFSET %s;
+            """
+            cursor.execute(query, ((page-1)*5,))
+            all_tables = cursor.fetchall()
+            all_tables_table = Table(
+                    box=box.ROUNDED, border_style="yellow", expand=True, title=f"Page {page}")
+            all_tables_table.add_column("[red]ID[/red]")
+            all_tables_table.add_column("[red]Table Number[/red]")
+            all_tables_table.add_column("[red]status[/red]")
+            for tbl in all_tables:
+                status = ""
+                if tbl[2] == "available":
+                    status = Emoji("white_check_mark")
+                else:
+                    status = Emoji("cross_mark")
+                all_tables_table.add_row(
+                    str(tbl[0]), str(tbl[1]), status)
+            console.print(all_tables_table)
+            page = IntPrompt.ask(
+                "[cyan]Please enter the new page - if you want to exit please enter 0[/cyan]", default=1, show_default=True)
+            if page <= 0:
+                break
+            os.system("cls")
     except:
-        pass
+        message = Panel("Fetch Tables Failed",
+                border_style="red", title="Error")
+        console.print(message)
 
 
+@connection_decorator
 def update_table_status():
     pass
 
