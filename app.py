@@ -63,120 +63,96 @@ def add_menu_item(connection, cursor):
         console.print(message)
 
 
-def edit_menu_item_price():
-    os.system("cls")
+@connection_decorator
+def edit_menu_item_price(connection, cursor):
     try:
-        connection = get_connection()
-        cursor = connection.cursor()
-        message = Panel("Connection Was Successful :)",
+        food_id = IntPrompt.ask(
+            "Please enter the ID of the food", default="1", show_default=True)
+        data = None
+        while True:
+            query = f"""
+                SELECT * FROM menu_items WHERE id={food_id}
+            """
+            cursor.execute(query)
+            data = cursor.fetchall()
+            if len(data) > 0:
+                data = data[0]
+                break
+            else:
+                os.system("cls")
+                message = Panel("No Item Founded",
+                                border_style="Yellow", title="Warning")
+                console.print(message)
+                food_id = IntPrompt.ask(
+                    "Please enter the ID of the food", default="1", show_default=True)
+        os.system("cls")
+        message = Panel("Selected Food Updated Successfully:)",
                         border_style="green", title="Success")
         console.print(message)
+        food_table = Table(
+            box=box.ROUNDED, border_style="yellow", expand=True)
+        food_table.add_column("[red]ID[/red]")
+        food_table.add_column("[red]Food[/red]")
+        food_table.add_column("[red]Price[/red]")
+        food_table.add_row(str(data[0]), str(data[1]), str(data[2]))
+        console.print(food_table)
+        new_name = Prompt.ask(
+            "Please enter new food name", default=data[1], show_default=True)
+        new_price = IntPrompt.ask(
+            "Please enter new food price", default=data[2], show_default=True)
         try:
-            food_id = IntPrompt.ask(
-                "Please enter the ID of the food", default="1", show_default=True)
-            data = None
-            while True:
-                query = f"""
-                    SELECT * FROM menu_items WHERE id={food_id}
-                """
-                cursor.execute(query)
-                data = cursor.fetchall()
-                if len(data) > 0:
-                    data = data[0]
-                    break
-                else:
-                    os.system("cls")
-                    message = Panel("No Item Founded",
-                                    border_style="Yellow", title="Warning")
-                    console.print(message)
-                    food_id = IntPrompt.ask(
-                        "Please enter the ID of the food", default="1", show_default=True)
-            os.system("cls")
-            message = Panel("Selected Food Updated Successfully:)",
+            query = """
+                UPDATE menu_items
+                SET name = %s, price= %s
+                WHERE id = %s;
+            """
+            cursor.execute(query, (new_name, new_price, food_id))
+            connection.commit()
+            message = Panel("Selected Food Updated Successfully",
                             border_style="green", title="Success")
             console.print(message)
+        except:
+            message = Panel("Updating Item Failed",
+                            border_style="red", title="Error")
+            console.print(message)
+
+    except:
+        message = Panel("Edit Item Failed",
+                        border_style="red", title="Error")
+        console.print(message)
+
+
+@connection_decorator
+def show_menu(connection, cursor):
+    page = 1
+    try:
+        while (True):
+            query = f"""
+                SELECT * FROM menu_items
+                ORDER BY id
+                LIMIT 5 OFFSET {(page-1) * 5};
+            """
+            cursor.execute(query)
+            foods = cursor.fetchall()
             food_table = Table(
-                box=box.ROUNDED, border_style="yellow", expand=True)
+                box=box.ROUNDED, border_style="yellow", expand=True, title=f"Page {page}")
             food_table.add_column("[red]ID[/red]")
             food_table.add_column("[red]Food[/red]")
             food_table.add_column("[red]Price[/red]")
-            food_table.add_row(str(data[0]), str(data[1]), str(data[2]))
+            for food in foods:
+                food_table.add_row(
+                    str(food[0]), str(food[1]), str(food[2]))
             console.print(food_table)
-
-            new_name = Prompt.ask(
-                "Please enter new food name", default=data[1], show_default=True)
-            new_price = IntPrompt.ask(
-                "Please enter new food price", default=data[2], show_default=True)
-
-            try:
-                query = """
-                    UPDATE menu_items
-                    SET name = %s, price= %s
-                    WHERE id = %s;
-                """
-                cursor.execute(query, (new_name, new_price, food_id))
-                connection.commit()
-                message = Panel("Selected Food Updated Successfully",
-                                border_style="green", title="Success")
-                console.print(message)
-            except:
-                message = Panel("Updating Item Failed",
-                                border_style="red", title="Error")
-                console.print(message)
-
-        except:
-            message = Panel("Edit Item Failed",
-                            border_style="red", title="Error")
-            console.print(message)
+            page = IntPrompt.ask(
+                "[cyan]Please enter the new page - if you want to exit please enter 0[/cyan]", default=1, show_default=True)
+            if page <= 0:
+                break
+            os.system("cls")
     except:
-        message = Panel("Database Connection Failed!!!",
+        message = Panel("Fetch Items Failed",
                         border_style="red", title="Error")
         console.print(message)
-    Prompt.ask("Return To Home Page?", default="Yes", show_default=True)
-
-
-def show_menu():
-    os.system("cls")
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-        message = Panel("Connection Was Successful :)",
-                        border_style="green", title="Success")
-        console.print(message)
-        page = 1
-        try:
-            while (True):
-                query = f"""
-                    SELECT * FROM menu_items
-                    ORDER BY id
-                    LIMIT 5 OFFSET {(page-1) * 5};
-                """
-                cursor.execute(query)
-                foods = cursor.fetchall()
-                food_table = Table(
-                    box=box.ROUNDED, border_style="yellow", expand=True, title=f"Page {page}")
-                food_table.add_column("[red]ID[/red]")
-                food_table.add_column("[red]Food[/red]")
-                food_table.add_column("[red]Price[/red]")
-                for food in foods:
-                    food_table.add_row(
-                        str(food[0]), str(food[1]), str(food[2]))
-                console.print(food_table)
-                page = IntPrompt.ask(
-                    "[cyan]Please enter the new page - if you want to exit please enter 0[/cyan]", default=1, show_default=True)
-                if page <= 0:
-                    break
-                os.system("cls")
-        except:
-            message = Panel("Fetch Items Failed",
-                            border_style="red", title="Error")
-            console.print(message)
-            pass
-    except:
-        message = Panel("Show Menu Failed", border_style="red", title="Error")
-        console.print(message)
         pass
-    Prompt.ask("Return To Home Page?", default="Yes", show_default=True)
 
 # tables
 
@@ -192,54 +168,39 @@ def show_tables_status():
 def update_table_status():
     pass
 
-
-def add_table():
-    os.system("cls")
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-        message = Panel("Connection Was Successful :)",
-                        border_style="green", title="Success")
-        console.print(message)
-        query = """
-            CREATE TABLE IF NOT EXISTS "tables" (
-                id SERIAL PRIMARY KEY,
-                table_number INTEGER UNIQUE NOT NULL,
-                status VARCHAR NOT NULL DEFAULT 'available'
-            );
-        """
-        cursor.execute(query)
-        ans = Prompt.ask("Do you want to add a new Table?", choices=[
-                         "yes", "no"], default="yes", show_choices=True, show_default=True)
-        if ans == "yes":
-            table_number = IntPrompt.ask("Please enter the table number")
-            table_status = Prompt.ask("Please enter the table status", choices=[
-                                      "available", "not available"], show_choices=True, default="available", show_default=True)
-            try:
-                query = """
-                    INSERT INTO "tables" (table_number, status) VALUES (%s, %s);
-                """
-                cursor.execute(query, (table_number, table_status))
-                connection.commit()
-                message = Panel("New Table added Successfully:)",
-                                border_style="green", title="Success")
-                console.print(message)
-
-            except:
-                message = Panel("Adding New Table Failed!!!",
-                                border_style="red", title="Error")
-                console.print(message)
-
-        else:
-            message = Panel("No Table Added",
-                            border_style="Yellow", title="Warning")
+@connection_decorator
+def add_table(connection, cursor):
+    query = """
+        CREATE TABLE IF NOT EXISTS "tables" (
+            id SERIAL PRIMARY KEY,
+            table_number INTEGER UNIQUE NOT NULL,
+            status VARCHAR NOT NULL DEFAULT 'available'
+        );
+    """
+    cursor.execute(query)
+    ans = Prompt.ask("Do you want to add a new Table?", choices=[
+                     "yes", "no"], default="yes", show_choices=True, show_default=True)
+    if ans == "yes":
+        table_number = IntPrompt.ask("Please enter the table number")
+        table_status = Prompt.ask("Please enter the table status", choices=[
+                                  "available", "not available"], show_choices=True, default="available", show_default=True)
+        try:
+            query = """
+                INSERT INTO "tables" (table_number, status) VALUES (%s, %s);
+            """
+            cursor.execute(query, (table_number, table_status))
+            connection.commit()
+            message = Panel("New Table added Successfully:)",
+                            border_style="green", title="Success")
             console.print(message)
-
-    except:
-        message = Panel("Database Connection Failed!!!",
-                        border_style="red", title="Error")
+        except:
+            message = Panel("Adding New Table Failed!!!",
+                            border_style="red", title="Error")
+            console.print(message)
+    else:
+        message = Panel("No Table Added",
+                        border_style="Yellow", title="Warning")
         console.print(message)
-    Prompt.ask("Return To Home Page?", default="Yes", show_default=True)
 
 
 def remove_table():
