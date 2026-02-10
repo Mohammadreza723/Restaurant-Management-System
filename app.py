@@ -195,8 +195,57 @@ def show_tables_status(connection, cursor):
 
 
 @connection_decorator
-def update_table_status():
-    pass
+def update_table_status(connection, cursor):
+    tbl_id = IntPrompt.ask(
+        "Please enter the ID of table", default="1", show_default=True)
+    try:
+        query = """
+            SELECT * FROM "tables"
+            WHERE id = %s;
+        """
+        cursor.execute(query, (tbl_id,))
+        fetched_table = cursor.fetchall()[0]
+
+        selected_table = Table(
+            box=box.ROUNDED, border_style="yellow", expand=True)
+        selected_table.add_column("[red]ID[/red]")
+        selected_table.add_column("[red]Table Number[/red]")
+        selected_table.add_column("[red]status[/red]")
+
+        if fetched_table[2] == "available":
+            status = Emoji("white_check_mark")
+        else:
+            status = Emoji("cross_mark")
+        selected_table.add_row(
+            str(fetched_table[0]), str(fetched_table[1]), status)
+        console.print(selected_table)
+        ans = Prompt.ask("Do you want to update this Table?", choices=[
+            "yes", "no"], default="no", show_choices=True, show_default=True)
+        if ans == "yes":
+            try:
+                status = Prompt.ask(f"Please enter the table {fetched_table[1]} (id:{fetched_table[0]}) status", choices=[
+                    "available", "not available"], show_choices=True, default="available", show_default=True)
+
+                query = """
+                    UPDATE "tables"
+                    SET status = %s
+                    WHERE id = %s;
+                """
+                cursor.execute(query, (status, tbl_id))
+                connection.commit()
+                message = Panel("The Table Updated Successfully",
+                                border_style="green", title="Success")
+                console.print(message)
+            except:
+                message = Panel("Update Table Failed",
+                                border_style="red", title="Error")
+                console.print(message)
+        else:
+            pass
+    except:
+        message = Panel("Fetch Table Failed",
+                        border_style="red", title="Error")
+        console.print(message)
 
 
 @connection_decorator
