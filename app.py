@@ -309,25 +309,29 @@ def remove_table(connection, cursor):
         selected_table.add_row(
             str(fetched_table[0]), str(fetched_table[1]), status)
         console.print(selected_table)
-        ans = Prompt.ask("Do you want to delete this Table?", choices=[
+        if fetched_table[2] == "available":
+            ans = Prompt.ask("Do you want to delete this Table?", choices=[
             "yes", "no"], default="no", show_choices=True, show_default=True)
-        if ans == "yes":
-            try:
-                query = """
-                    DELETE FROM "tables"
-                    WHERE id = %s;
-                """
-                cursor.execute(query, (tbl_id,))
-                connection.commit()
-                message = Panel("The Table Deleted Successfully",
-                                border_style="green", title="Success")
-                console.print(message)
-            except:
-                message = Panel("Delete Table Failed",
-                                border_style="red", title="Error")
-                console.print(message)
+            if ans == "yes":
+                try:
+                    query = """
+                        DELETE FROM "tables"
+                        WHERE id = %s;
+                    """
+                    cursor.execute(query, (tbl_id,))
+                    connection.commit()
+                    message = Panel("The Table Deleted Successfully",
+                                    border_style="green", title="Success")
+                    console.print(message)
+                except:
+                    message = Panel("Delete Table Failed",
+                                    border_style="red", title="Error")
+                    console.print(message)
         else:
-            pass
+            message = Panel("You cannot remove a table which is unavailable!!!",
+                        border_style="Yellow", title="Warning")
+            console.print(message)
+
     except:
         message = Panel("Fetch Table Failed",
                         border_style="red", title="Error")
