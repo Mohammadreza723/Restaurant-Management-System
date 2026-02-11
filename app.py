@@ -6,6 +6,7 @@ from rich import box
 from rich.panel import Panel
 from rich.prompt import Prompt, IntPrompt
 from rich.emoji import Emoji
+from datetime import datetime
 import os
 
 
@@ -335,8 +336,62 @@ def remove_table(connection, cursor):
 # orders
 
 
-def add_order():
-    pass
+@connection_decorator
+def add_order(connection, cursor):
+    query = """
+    CREATE TABLE IF NOT EXISTS orders (
+        id SERIAL PRIMARY KEY,
+        table_id INTEGER REFERENCES tables(id),
+        order_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        status VARCHAR NOT NULL
+    );
+    """
+    cursor.execute(query)
+    query = """
+    CREATE TABLE IF NOT EXISTS order_details (
+        id SERIAL PRIMARY KEY,
+        order_id INTEGER REFERENCES orders(id),
+        item_id INTEGER REFERENCES menu_items(id),
+        quantity INTEGER NOT NULL
+    );
+    """
+    cursor.execute(query)
+    try:
+        message = Panel("Creating Order",
+                        border_style="Blue", title="Order")
+        console.print(message)
+        table_id = Prompt.ask("Please Enter The Table Id",
+                              default=0, show_default=True)
+        status = Prompt.ask("Please Enter The Order Status", choices=[
+                            "completed", "not completed"], show_choices=True, default="completed", show_default=True)
+        query = """
+            INSERT INTO orders (table_id, status) VALUES (%s, %s) RETURNING id;
+        """
+        cursor.execute(query, (table_id, status))
+        order_id = cursor.fetchone()[0]
+        connection.commit()
+        try:
+            os.system("cls")
+            message = Panel("Configure Order Details",
+                            border_style="Blue", title="Order Details")
+            console.print(message)
+            item_id = Prompt.ask("Please Enter The Food Id",
+                                 default=0, show_default=True)
+            quantity = Prompt.ask("Please Enter The Quantity Of Food",
+                                  default=0, show_default=True)
+            query = """
+                INSERT INTO order_details (order_id, item_id, quantity) VALUES (%s, %s, %s);
+            """
+            cursor.execute(query, (order_id, item_id, quantity))
+            connection.commit()
+        except:
+            message = Panel("Setting Order Details Failed",
+                            border_style="Red", title="Error")
+            console.print(message)
+    except:
+        message = Panel("Adding Order Failed",
+                        border_style="Red", title="Error")
+        console.print(message)
 
 
 def update_order_status():
@@ -378,6 +433,11 @@ table.add_row("", "6", "Add Table")
 table.add_row("", "7", "Remove Table")
 # gap
 table.add_row("", "", "")
+# table rows
+table.add_row("orders", "8", "Add Order")
+table.add_row("", "9", "Update Order Status")
+# gap
+table.add_row("", "", "")
 # next menu
 table.add_row("others", "0", "Exit")
 
@@ -404,8 +464,12 @@ if __name__ == "__main__":
                 case "4":
                     show_tables_status()
                 case "5":
-                    update_order_status()
+                    update_table_status()
                 case "6":
                     add_table()
                 case "7":
                     remove_table()
+                case "8":
+                    add_order()
+                case "9":
+                    update_order_status()
