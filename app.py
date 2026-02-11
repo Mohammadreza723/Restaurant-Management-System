@@ -154,7 +154,6 @@ def show_menu(connection, cursor):
         message = Panel("Fetch Items Failed",
                         border_style="red", title="Error")
         console.print(message)
-
 # tables
 
 
@@ -311,7 +310,7 @@ def remove_table(connection, cursor):
         console.print(selected_table)
         if fetched_table[2] == "available":
             ans = Prompt.ask("Do you want to delete this Table?", choices=[
-            "yes", "no"], default="no", show_choices=True, show_default=True)
+                "yes", "no"], default="no", show_choices=True, show_default=True)
             if ans == "yes":
                 try:
                     query = """
@@ -329,7 +328,7 @@ def remove_table(connection, cursor):
                     console.print(message)
         else:
             message = Panel("You cannot remove a table which is unavailable!!!",
-                        border_style="Yellow", title="Warning")
+                            border_style="Yellow", title="Warning")
             console.print(message)
 
     except:
@@ -398,8 +397,23 @@ def add_order(connection, cursor):
         console.print(message)
 
 
-def update_order_status():
-    pass
+@connection_decorator
+def update_order_status(connection, cursor):
+    order_id = Prompt.ask("Please Enter The Order Id",
+                          default="0", show_default=True)
+    ans = Prompt.ask("Do You Want To Change This Order Status?",
+                      choices=["yes", "no"], show_choices=True, default="no", show_default=True)
+    if ans == "yes":
+        status = Prompt.ask("Please Enter the Status?",
+                          choices=["active", "inactive"], show_choices=True, default="active", show_default=True)
+        query = """
+            UPDATE orders
+            SET status = %s
+            WHERE id = %s;
+        """
+        cursor.execute(query, (status, order_id))
+        connection.commit()
+
 
 # report
 
