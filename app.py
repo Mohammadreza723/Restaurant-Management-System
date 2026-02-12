@@ -453,13 +453,8 @@ def show_active_orders(connection, cursor):
 @connection_decorator
 def show_order_details(connection, cursor):
     try:
-        order_id = Prompt.ask("[cyan]Please Enter The Order Id[/cyan]", default=0, show_default=True)
-        # query = """
-        #     SELECT * FROM orders
-        #     JOIN order_details
-        #     ON orders.id = order_dtails.order_id
-        #     WHERE orders.id = %s; 
-        # """
+        order_id = Prompt.ask(
+            "[cyan]Please Enter The Order Id[/cyan]", default=0, show_default=True)
         query = """
             SELECT * FROM order_details
             WHERE order_id = %s;
@@ -480,11 +475,12 @@ def show_order_details(connection, cursor):
             """
             cursor.execute(query, (order_detail[2], ))
             item = cursor.fetchone()
-            order_detail_table.add_row(str(order_detail[0]), str(order_detail[1]), str(order_detail[2]), str(item[0]), str(order_detail[3]))
+            order_detail_table.add_row(str(order_detail[0]), str(order_detail[1]), str(
+                order_detail[2]), str(item[0]), str(order_detail[3]))
             console.print(order_detail_table)
         except:
             message = Panel("Fetch Item For Details Failed",
-                        border_style="red", title="Error")
+                            border_style="red", title="Error")
             console.print(message)
 
     except:
@@ -493,8 +489,33 @@ def show_order_details(connection, cursor):
         console.print(message)
 
 
-def get_daily_sales_report():
-    pass
+@connection_decorator
+def get_daily_sales_report(connection, cursor):
+    query = """
+        SELECT
+            DATE(order_time) as order_date,
+        	SUM(order_details.quantity * menu_items.price) AS total_income 
+        FROM orders
+        JOIN order_details
+            ON order_details.order_id = orders.id
+        JOIN menu_items
+            ON menu_items.id = order_details.item_id
+        GROUP BY order_date;
+    """
+    try:
+        cursor.execute(query)
+        incomes = cursor.fetchall()
+        incomes_table = Table(
+            box=box.ROUNDED, border_style="yellow", expand=True)
+        incomes_table.add_column("[red]Order Date[/red]")
+        incomes_table.add_column("[red]Total Income[/red]")
+        for income in incomes:
+            incomes_table.add_row(str(income[0]), str(income[1]))
+        console.print(incomes_table)
+    except:
+        message = Panel("Fetch Daily Incomes Failed",
+                        border_style="red", title="Error")
+        console.print(message)
 
 # ==============================================
 
