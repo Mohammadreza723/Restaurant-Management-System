@@ -405,7 +405,7 @@ def update_order_status(connection, cursor):
                       choices=["yes", "no"], show_choices=True, default="no", show_default=True)
     if ans == "yes":
         status = Prompt.ask("Please Enter the Status?",
-                          choices=["active", "inactive"], show_choices=True, default="active", show_default=True)
+                          choices=["completed", "not completed"], show_choices=True, default="completed", show_default=True)
         query = """
             UPDATE orders
             SET status = %s
@@ -417,9 +417,38 @@ def update_order_status(connection, cursor):
 
 # report
 
+@connection_decorator
+def show_active_orders(connection, cursor):
+    page = 1
+    try:
+        while True:
+            query = """
+                SELECT * FROM orders
+                WHERE status = 'not completed'
+                LIMIT 5 OFFSET %s;
+            """
+            cursor.execute(query, ((page-1)*5,))
+            orders = cursor.fetchall()
+            order_table = Table(
+                box=box.ROUNDED, border_style="yellow", expand=True, title=f"Page {page}")
+            order_table.add_column("[red]ID[/red]")
+            order_table.add_column("[red]Table ID[/red]")
+            order_table.add_column("[red]Order Time[/red]")
+            order_table.add_column("[red]status[/red]")
+            for order in orders:
+                order_table.add_row(
+                    str(order[0]), str(order[1]), str(order[2]), str(order[3]))
+            console.print(order_table)
+            page = IntPrompt.ask(
+                "[cyan]Please enter the new page - if you want to exit please enter 0[/cyan]", default=1, show_default=True)
+            if page <= 0:
+                break
+            os.system("cls")
+    except:
+        message = Panel("Fetch Orders Failed",
+                        border_style="red", title="Error")
+        console.print(message)
 
-def show_active_orders():
-    pass
 
 
 def show_order_details():
@@ -456,6 +485,12 @@ table.add_row("orders", "8", "Add Order")
 table.add_row("", "9", "Update Order Status")
 # gap
 table.add_row("", "", "")
+# table rows
+table.add_row("report", "10", "Show Active Orders")
+table.add_row("", "11", "Show Order Details")
+table.add_row("", "12", "Get Daily Sales Report")
+# gap
+table.add_row("", "", "")
 # next menu
 table.add_row("others", "0", "Exit")
 
@@ -467,7 +502,7 @@ if __name__ == "__main__":
                         border_style="cyan")
         console.print(message)
         console.print(table)
-        valid_commands = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+        valid_commands = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
         command = input()
         if command not in valid_commands:
             break
@@ -491,3 +526,9 @@ if __name__ == "__main__":
                     add_order()
                 case "9":
                     update_order_status()
+                case "10":
+                    show_active_orders()
+                case "11":
+                    show_order_details()
+                case "12":
+                    get_daily_sales_report()
