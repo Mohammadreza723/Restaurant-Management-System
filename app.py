@@ -402,10 +402,10 @@ def update_order_status(connection, cursor):
     order_id = Prompt.ask("Please Enter The Order Id",
                           default="0", show_default=True)
     ans = Prompt.ask("Do You Want To Change This Order Status?",
-                      choices=["yes", "no"], show_choices=True, default="no", show_default=True)
+                     choices=["yes", "no"], show_choices=True, default="no", show_default=True)
     if ans == "yes":
         status = Prompt.ask("Please Enter the Status?",
-                          choices=["completed", "not completed"], show_choices=True, default="completed", show_default=True)
+                            choices=["completed", "not completed"], show_choices=True, default="completed", show_default=True)
         query = """
             UPDATE orders
             SET status = %s
@@ -450,9 +450,47 @@ def show_active_orders(connection, cursor):
         console.print(message)
 
 
+@connection_decorator
+def show_order_details(connection, cursor):
+    try:
+        order_id = Prompt.ask("[cyan]Please Enter The Order Id[/cyan]", default=0, show_default=True)
+        # query = """
+        #     SELECT * FROM orders
+        #     JOIN order_details
+        #     ON orders.id = order_dtails.order_id
+        #     WHERE orders.id = %s; 
+        # """
+        query = """
+            SELECT * FROM order_details
+            WHERE order_id = %s;
+        """
+        cursor.execute(query, (order_id, ))
+        order_detail = cursor.fetchone()
+        order_detail_table = Table(
+            box=box.ROUNDED, border_style="yellow", expand=True)
+        order_detail_table.add_column("[red]ID[/red]")
+        order_detail_table.add_column("[red]Order ID[/red]")
+        order_detail_table.add_column("[red]Item ID[/red]")
+        order_detail_table.add_column("[red]Item[/red]")
+        order_detail_table.add_column("[red]Quantity[/red]")
+        try:
+            query = """
+                SELECT name FROM menu_items
+                WHERE id = %s;
+            """
+            cursor.execute(query, (order_detail[2], ))
+            item = cursor.fetchone()
+            order_detail_table.add_row(str(order_detail[0]), str(order_detail[1]), str(order_detail[2]), str(item[0]), str(order_detail[3]))
+            console.print(order_detail_table)
+        except:
+            message = Panel("Fetch Item For Details Failed",
+                        border_style="red", title="Error")
+            console.print(message)
 
-def show_order_details():
-    pass
+    except:
+        message = Panel("Fetch Order Detail Failed",
+                        border_style="red", title="Error")
+        console.print(message)
 
 
 def get_daily_sales_report():
@@ -502,7 +540,8 @@ if __name__ == "__main__":
                         border_style="cyan")
         console.print(message)
         console.print(table)
-        valid_commands = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+        valid_commands = ["1", "2", "3", "4", "5",
+                          "6", "7", "8", "9", "10", "11", "12"]
         command = input()
         if command not in valid_commands:
             break
